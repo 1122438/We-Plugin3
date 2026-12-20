@@ -54,12 +54,22 @@
 
 三种路都行（DSH 0.3.0 的普通插件安装方式）：
 
-```sh
-# 本地目录（本仓库里的插件子目录）
-dsh plugin --profile <profile> add "D:\Git Hub\We Plugin3\dsh-session-recycle-bin"
+**① 本地目录**
 
-# 或者在桌面端：插件页 → 添加插件 → 本地目录
+```sh
+git clone https://github.com/1122438/We-Plugin3
+dsh plugin --profile <profile> add ./We-Plugin3/dsh-session-recycle-bin
 ```
+
+桌面端：插件页 → 添加插件 → 本地目录 → 选 `We-Plugin3/dsh-session-recycle-bin`。
+
+**② 压缩包**
+
+去 [Releases](https://github.com/1122438/We-Plugin3/releases) 下载 `dsh-session-recycle-bin-1.0.0.tgz`。
+
+**③ 插件市场**
+
+等 `awesome-dsh-plugin` 收录。仓库设置了 `dsh-plugin` topic。
 
 装完按提示重载 / 重启，刷新页面。
 

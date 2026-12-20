@@ -18,5 +18,13 @@
     "test": "npm --prefix dsh-session-recycle-bin test",
     "verify": "npm --prefix dsh-session-recycle-bin run verify",
     "pack:check": "npm --prefix dsh-session-recycle-bin run pack:check"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1122438/We-Plugin3.git"
+  },
+  "homepage": "https://github.com/1122438/We-Plugin3#readme",
+  "bugs": {
+    "url": "https://github.com/1122438/We-Plugin3/issues"
   }
 }

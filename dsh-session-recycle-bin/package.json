@@ -22,7 +22,8 @@
     "README.en.md",
     "CHANGELOG.md",
     "LICENSE",
-    "LICENSE.upstream"
+    "LICENSE.upstream",
+    "docs"
   ],
   "dsh": {
     "id": "session-recycle-bin",
@@ -62,5 +63,14 @@
     "trash",
     "restore",
     "batch"
-  ]
+  ],
+  "author": "1122438",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/1122438/We-Plugin3.git"
+  },
+  "homepage": "https://github.com/1122438/We-Plugin3#readme",
+  "bugs": {
+    "url": "https://github.com/1122438/We-Plugin3/issues"
+  }
 }

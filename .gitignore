@@ -1,0 +1,15 @@
+# 依赖/包目录
+node_modules/
+vendor/
+
+# 本地临时文件
+*.tgz
+*.log
+.react*
+.tmp/
+
+# 系统/编辑器生成的文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Session recycle bin",
+    "description": "A recycle bin for deleted DSH sessions: restore them anytime, or turn on Batch to tick, drag across, or select whole groups of sessions and move them to the bin at once."
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "name": "dsh-session-recycle-bin",
+  "version": "1.0.0",
+  "description": "会话回收站：DSH 的会话软删除 + 回收站 + 批量清理（勾选、按住拖选、按分组全选）。A recycle bin for DeepSeek Harness sessions with batch selection.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "LICENSE.upstream"
+  ],
+  "dsh": {
+    "id": "session-recycle-bin",
+    "displayName": "会话回收站",
+    "description": "把会话移入回收站、随时复原；支持逐条勾选、按住拖选与按分组全选后批量清理。",
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4",
+    "node": "^22.19.0 || >=24.0.0"
+  },
+  "scripts": {
+    "build:client": "node scripts/build-client.mjs",
+    "check:client": "node scripts/build-client.mjs --check",
+    "check": "node --check index.js && node --check client.js && npm run check:client",
+    "test": "node test/helpers.test.mjs && node test/render.test.mjs && node test/merge.test.mjs && node test/host.test.mjs",
+    "verify": "npm run build:client && npm run check && npm test",
+    "pack:check": "npm pack --dry-run"
+  },
+  "license": "MIT",
+  "keywords": [
+    "deepseek",
+    "harness",
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "session",
+    "recycle-bin",
+    "trash",
+    "restore",
+    "batch"
+  ]
+}

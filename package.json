@@ -1,0 +1,22 @@
+{
+  "name": "we-plugin3",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DeepSeek Harness 插件：dsh-session-recycle-bin（会话回收站）。回收站 + 批量清理：勾选、按住拖选、按分组全选。",
+  "license": "MIT",
+  "author": "1122438",
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "recycle-bin",
+    "session",
+    "batch"
+  ],
+  "scripts": {
+    "build:client": "npm --prefix dsh-session-recycle-bin run build:client",
+    "check": "npm --prefix dsh-session-recycle-bin run check",
+    "test": "npm --prefix dsh-session-recycle-bin test",
+    "verify": "npm --prefix dsh-session-recycle-bin run verify",
+    "pack:check": "npm --prefix dsh-session-recycle-bin run pack:check"
+  }
+}

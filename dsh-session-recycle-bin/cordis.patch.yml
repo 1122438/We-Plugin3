@@ -1,0 +1,13 @@
+# dsh-session-recycle-bin — bundle patch。
+#
+# 只 insert 一行，**不带 config**：本包没有可配置的插件行（回收站自己的设置走
+# 设置页，存在 <DSH_HOME>/session-purge/settings.json）。
+#
+# 这个包把 dsh-session-purge（0.5.11）与 dsh-session-purge-batch 合并成一个
+# 自包含插件：host 路由 + 回收站面板 + 批量选择都在这里。装上它之后不要再装
+# 那两个旧包（会重复注册同一条路由与同名的行首勾选框）：
+#   dsh plugin --profile <name> remove dsh-session-purge
+#   dsh plugin --profile <name> remove dsh-session-purge-batch
+- insert:
+    - id: session-recycle-bin
+      name: 'dsh-session-recycle-bin'

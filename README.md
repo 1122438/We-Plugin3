@@ -140,3 +140,7 @@ npm run pack:check       # npm pack --dry-run，看看发布清单
 - 回收站功能（Host 与回收站 UI）fork 自 **dsh-session-purge 0.5.11**，
   原作者 Verdana Mu，MIT。原始项目：<https://github.com/verdana/dsh-session-purge>。
 - 批量选择层与 0.3.0 适配由本仓库维护。
+
+---
+
+技术报告（来源声明、改动清单、验证记录）：[TECHNICAL-REPORT.md](./TECHNICAL-REPORT.md)

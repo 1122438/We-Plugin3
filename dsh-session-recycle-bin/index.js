@@ -2040,7 +2040,7 @@ export function apply(ctx, config) {
             const disposers = [
                 host.webServer.register({
                     kind: 'exact',
-                auth: 'required',
+                    auth: 'required',
                     path: '/session-purge/state',
                     handler: async (request, response) => {
                         if (request.method !== 'GET') {
@@ -2083,7 +2083,7 @@ export function apply(ctx, config) {
                 // second handler on the same path would shadow this one.
                 host.webServer.register({
                     kind: 'exact',
-                auth: 'required',
+                    auth: 'required',
                     path: '/session-purge/trash',
                     handler: async (request, response) => {
                         if (request.method !== 'GET' && request.method !== 'POST') {
@@ -2141,10 +2141,10 @@ export function apply(ctx, config) {
                 // still posts here, and hard-deleting on its word would destroy
                 // exactly what the bin exists to keep.
                 postRoute('/session-purge/delete', (body) => trashSession(ctx, body.sessionId, { title: body.title })),
-                                // Cheap liveness probe for the batch layer: no directory scan, no metadata reads.
+                // Cheap liveness probe for the batch layer: no directory scan, no metadata reads.
                 host.webServer.register({
                     kind: 'exact',
-                auth: 'required',
+                    auth: 'required',
                     path: '/session-purge/ping',
                     handler: (request, response) => {
                         if (request.method !== 'GET') {
@@ -2161,7 +2161,7 @@ export function apply(ctx, config) {
                 }),
 host.webServer.register({
                     kind: 'exact',
-                auth: 'required',
+                    auth: 'required',
                     path: '/session-purge/settings',
                     handler: async (request, response) => {
                         if (request.method !== 'GET' && request.method !== 'POST') {
@@ -2227,7 +2227,7 @@ host.webServer.register({
                 }),
                 host.webServer.register({
                     kind: 'exact',
-                auth: 'required',
+                    auth: 'required',
                     path: '/session-purge/undo',
                     handler: async (request, response) => {
                         if (request.method !== 'POST') {

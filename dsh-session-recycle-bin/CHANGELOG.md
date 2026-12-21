@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.0.1（2026-12-21）
+
+宿主仍是 DSH 0.3.0-rc.4（app.asar 未变）。这一版把**基础半边**（上游回收站的 Host 与 UI）
+也纳入 bug 检查与性能优化。
+
+### 实机复核
+
+- 0.3.0-rc.4 的会话右键菜单里仍出现「移入回收站」（菜单新增了「标为未读」，上游的序列识别容忍它）。
+- 侧栏垃圾桶图标、底部「批量」开关仍在；重新装载 Host 后 UI 正常。
+- 上游仓库 main（=0.5.11）的 141 条测试跑在「我们的 Host + bin-client」上：140 通过；
+  唯一失败的是 1.0.0 有意禁掉的 npm 更新检查用例。
+
+### 性能（基础半边）
+
+- `locateSessionDirectory` 改用 0.3.0 的 `sessionPersistence.stat(id)`（单会话快照），
+  不再 `list()` 全量列举；没有 stat 的旧 persistence 回退 list。每次移入回收站少一次全库列举。
+- `listTrashEntries` 并发读元数据（`Promise.all`）；批量 N 条时的 N×N 次串行 readFile 变并发批。
+  排序、坏文件隔离、点文件忽略不变。
+- 客户端 `markSettingsNavIcon` 的 150ms 观察者回调加早退：没有 `[role="dialog"]` 时不再
+  做跨文档的 querySelectorAll。
+
+### 修复
+
+- 上述观察者早退加了 `typeof document.querySelector === "function"` 守卫
+  （上游的假 DOM 测试只 mock 了 querySelectorAll）。
+
 ## 1.0.0（2026-12-20）
 
 首个独立版本：把 `dsh-session-purge` 0.5.11 与 `dsh-session-purge-batch` 0.2.0

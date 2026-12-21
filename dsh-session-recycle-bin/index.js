@@ -551,9 +551,18 @@ export async function locateSessionDirectory(ctx, sessionId) {
     let location;
     let resolvedId;
     try {
-        const snapshots = await persistence.list();
-        snapshot = findSessionSnapshot(snapshots, sessionId);
-        if (snapshot === undefined) return { ok: false, code: 'unknown' };
+        // 0.3.0 added stat(id): observe ONE stored session without listing (and
+        // header-reading) every session in the store. locate() is pure and takes
+        // the header either way. Fall back to list() on an older persistence.
+        if (typeof persistence.stat === 'function') {
+            snapshot = await persistence.stat(sessionId);
+            if (snapshot === undefined) return { ok: false, code: 'unknown' };
+        }
+        else {
+            const snapshots = await persistence.list();
+            snapshot = findSessionSnapshot(snapshots, sessionId);
+            if (snapshot === undefined) return { ok: false, code: 'unknown' };
+        }
         resolvedId = snapshotSessionId(snapshot);
         // `locate` is a backend diagnostic hook and takes the stored header.
         // Flattened snapshots are tolerated, as in `snapshotSessionId`.
@@ -1178,26 +1187,37 @@ export async function listTrashEntries(ctx) {
         if (isENOENT(error)) return [];
         throw error;
     }
-    const entries = [];
+    // Read the metadata files CONCURRENTLY. This runs on every trashSession
+    // (to answer "is this session already in the bin?") and on every bin list;
+    // a serial await per file turned a batch of N deletes into N × N sequential
+    // file reads. Promise.all keeps the same per-file error handling and order
+    // (sorted below), without the round-trip pile-up.
+    const names = [];
     for (const dirent of dirents) {
         if (!dirent.isFile()) continue;
         const name = dirent.name;
         if (name.startsWith('.') || !name.endsWith('.json')) continue;
         const trashId = name.slice(0, -'.json'.length);
         if (!isTrashId(trashId)) continue;
+        names.push(name);
+    }
+    const loaded = await Promise.all(names.map(async (name) => {
+        const trashId = name.slice(0, -'.json'.length);
         try {
             const parsed = JSON.parse(await readFile(pathJoin(bin.trash, name), 'utf8'));
             const entry = normalizeEntry(parsed, trashId);
             if (entry === null) {
                 console.error('[session-purge] ignoring malformed bin metadata:', name);
-                continue;
+                return undefined;
             }
-            entries.push(entry);
+            return entry;
         }
         catch (error) {
             console.error('[session-purge] could not read bin metadata:', name, error);
+            return undefined;
         }
-    }
+    }));
+    const entries = loaded.filter((entry) => entry !== undefined);
     return entries.sort((left, right) => Date.parse(right.deletedAt) - Date.parse(left.deletedAt));
 }
 

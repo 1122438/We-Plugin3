@@ -3018,6 +3018,10 @@ window.__ModuleLoader__.load({ id: "dsh-session-recycle-bin", factory: (require)
 	 */
 	function markSettingsNavIcon() {
 		if (typeof document === "undefined") return;
+		// 流式输出时 body 的 childList 持续变化，这个函数每 150ms 会被叫一次。
+		// 没开设置对话框时既没有 nav 可标，也就别做那次跨全文档的 querySelectorAll。
+		if (typeof document.querySelector === "function" &&
+			document.querySelector("[role=\"dialog\"]") === null) return;
 		var label = tr("settings.section");
 		var buttons = document.querySelectorAll("[role=\"dialog\"] nav button");
 		for (var i = 0; i < buttons.length; i++) {

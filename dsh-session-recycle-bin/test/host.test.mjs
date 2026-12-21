@@ -8,7 +8,9 @@
  *
  * Run: node test/host.test.mjs
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
 const host = await import('../index.js');
@@ -18,7 +20,7 @@ const source = readFileSync(new URL('../index.js', import.meta.url), 'utf8');
 // ── 身份 ──────────────────────────────────────────────────────────────────
 assert.equal(host.name, 'session-recycle-bin');
 assert.equal(host.version, manifest.version, 'version 要读本包的 package.json（路径从 lib/ 下挪到根目录后曾漏改）');
-assert.equal(manifest.version, '1.0.0');
+assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
 assert.equal(typeof host.apply, 'function');
 
 // ── 设置校验（纯函数） ────────────────────────────────────────────────────
@@ -62,4 +64,74 @@ for (const path of [
 assert.ok(source.includes("path: '/session-purge/ping'"), '批量层的廉价探针路由必须在');
 assert.ok(!source.includes("new URL('../package.json'"), '根目录的 index.js 不能再去读上一级的 package.json');
 
+
+// ── 0.3.0 适配优化：locateSessionDirectory 优先用 sessionPersistence.stat(id) ──
+{
+	const calls = { stat: 0, list: 0, locate: 0 };
+	const snapshot = { header: { id: 'session-abc', cwd: 'C:\\work' }, revision: 'r1' };
+	const persistence = {
+		async stat(id) { calls.stat += 1; return id === 'session-abc' ? snapshot : undefined; },
+		async list() { calls.list += 1; throw new Error('list() should not be called when stat() exists'); },
+		locate(meta) {
+			calls.locate += 1;
+			assert.equal(meta.id, 'session-abc', 'locate 拿到的是 session header');
+			return { kind: 'jsonl', path: 'C:\\root\\proj\\session-abc\\session.v5.jsonl.zstd' };
+		},
+	};
+	const ctx = { get(name) { return name === 'sessionPersistence' ? persistence : undefined; } };
+	const found = await host.locateSessionDirectory(ctx, 'session-abc');
+	assert.equal(found.ok, true);
+	assert.equal(found.dir, 'C:\\root\\proj\\session-abc');
+	assert.equal(found.sessionsRoot, 'C:\\root');
+	assert.equal(found.cwd, 'C:\\work');
+	assert.deepEqual(calls, { stat: 1, list: 0, locate: 1 }, '有 stat() 就不该再 list() 整个会话库');
+
+	const missing = await host.locateSessionDirectory(ctx, 'session-missing');
+	assert.equal(missing.ok, false);
+	assert.equal(missing.code, 'unknown');
+}
+// 老 persistence 没有 stat：仍回退 list()
+{
+	const persistence = {
+		async list() { return [{ header: { id: 'session-old', cwd: 'C:\\work' } }]; },
+		locate() { return { kind: 'jsonl', path: 'C:\\root\\proj\\session-old\\session.v4.jsonl.zstd' }; },
+	};
+	const ctx = { get(name) { return name === 'sessionPersistence' ? persistence : undefined; } };
+	const found = await host.locateSessionDirectory(ctx, 'session-old');
+	assert.equal(found.ok, true);
+	assert.equal(found.dir, 'C:\\root\\proj\\session-old');
+}
+
+// ── listTrashEntries：并发读元数据，排序与错误隔离不变 ─────────────────────
+{
+	const home = mkdtempSync(join(tmpdir(), 'we3-trash-'));
+	try {
+		const trash = join(home, 'session-purge', 'trash');
+		mkdirSync(trash, { recursive: true });
+		const meta = (trashId, id, deletedAt) => ({
+			schema: 1, trashId, id, title: null, cwd: null,
+			originalDir: 'C:\\sessions\\p\\' + id, sessionsRoot: 'C:\\sessions',
+			deletedAt, sizeBytes: 1, wasArchived: false, status: 'trashed',
+		});
+		const older = meta('t-20261210T130833-268e84', 'session-old', '2026-12-10T13:08:33.000Z');
+		const newer = meta('t-20261211T125101-5e6a94', 'session-new', '2026-12-11T12:51:01.000Z');
+		writeFileSync(join(trash, older.trashId + '.json'), JSON.stringify(older));
+		writeFileSync(join(trash, newer.trashId + '.json'), JSON.stringify(newer));
+		writeFileSync(join(trash, 't-20261209T000000-aaaaaa.json'), '{not json');
+		writeFileSync(join(trash, '.state.json'), '{}');
+		const ctx = { get(name) { return name === 'dshHomePath' ? () => home : undefined; } };
+		const logged = [];
+		const origError = console.error;
+		console.error = (...args) => { logged.push(String(args[0])); };
+		let entries;
+		try { entries = await host.listTrashEntries(ctx); } finally { console.error = origError; }
+		assert.ok(logged.some((line) => line.includes('could not read bin metadata')), '坏元数据要被记录而不是让整次列举失败');
+		assert.deepEqual(entries.map((e) => e.id), ['session-new', 'session-old'], '按删除时间倒序；坏元数据与点文件被忽略');
+	}
+	finally {
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
 console.log('host.test.mjs: all assertions passed');
+

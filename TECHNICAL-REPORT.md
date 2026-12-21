@@ -240,11 +240,9 @@ seatVersion / dragging / serviceOk`。`mounted` 原地改写、靠 `seatVersion`
 | 包数量 | 两个插件（两个 client bundle、两套观察者与监听器） | 一个包、一个 bundle、两个工厂同一次装载 |
 | 批量条文案 | 每次都读 locale 服务 | 同左（不变） |
 
-未做的（可以以后再看）：上游回收站 UI 的 3 个 `MutationObserver` 仍按其原样工作
-（菜单注入那个只在新增 `role=menu` 节点时才扫；设置页图标那个每 150ms 一次
-`querySelectorAll('[role="dialog"] nav button')`，流式输出时不便宜但也不致命）；
-`trashSession` 每次 `listTrashEntries` 读一遍全部元数据（批量 N 条是 O(N²) 次元数据读），
-上游结构，未改。
+1.0.0 时上面只动了批量层；**1.0.1 起基础半边也做了三项**（`locateSessionDirectory` 改走
+`stat(id)`、`listTrashEntries` 并发读、设置页图标观察者早退），见文末 §9。
+仍按上游原样保留的：菜单注入那个 `MutationObserver`（它只在新增 `role=menu` 节点时才扫）。
 
 ---
 
@@ -317,3 +315,60 @@ npm run verify
 - 回收站基线：**dsh-session-purge 0.5.11**，Copyright (c) 2026 Verdana Mu，MIT
   （`LICENSE.upstream`；上游仓库 <https://github.com/verdana/dsh-session-purge>）。
 - 批量层与 0.3.0 适配：本仓库。
+
+---
+
+## 9. 1.0.1 补记：基础半边也纳入检查与优化（2026-12-21）
+
+宿主仍是 **0.3.0-rc.4**（`app.asar` 12-17 那个 build 未变）。1.0.0 只对批量层做了
+性能与 bug 检查；这一轮把上游的 Host 与回收站 UI 半边也过了一遍。
+
+### 9.1 实机复核（基础 UI 在 0.3.0-rc.4 上仍然成立）
+
+- 在会话行上右键：菜单里出现了「**移入回收站**」（在「归档会话」下面）。
+  0.3.0 的菜单多了一项「标为未读」，上游按『重命名 · 分叉会话 · [归档/取消归档]』
+  认序列的逻辑容忍了它 → 菜单注入没有坏。
+- 侧栏「工作区」标题旁仍有垃圾桶图标；底部「批量」开关在；重新装载 Host 后 UI 仍正常。
+- `openSettingsFromBin` 靠文案找的「账号菜单 / 设置」与英文「Account menu / Settings」
+  仍能在 0.3.0-rc.4 的 `dsh-client-ui-settings-account/lib/client.js` 里找到。
+
+### 9.2 上游自己的测试跑在我们的代码上
+
+把 GitHub 上 `verdana/dsh-session-purge` main（package.json 0.5.11）整个取下来，跑它自己的
+`node --test tools/*.test.mjs`：**上游原版 141 / 141 通过**。
+
+再把 `lib/index.js` 换成我们的 `index.js`、`client/client.js` 换成 `src/bin-client.js`
+（`lib/package.json` 放我们的清单以匹配根目录的 `./package.json` 读取）：
+
+```
+tests 141 · pass 140 · fail 1
+✖ a newer registry version turns into the footer hint
+```
+
+**唯一失败的那条是 1.0.0 有意禁掉的 npm 更新检查**（fork 不该拿 dsh-session-purge 的
+新版当自己的新版）。其余 140 条——设置校验、trash/restore/purge/sweep、目录安全、
+引导队列、客户端纯逻辑——全过。
+
+这轮它抓到了一次回归：新加的观察者早退写成 `document.querySelector(...) === null`，
+而上游的假 DOM 只 mock 了 `querySelectorAll` → `TypeError`。已加
+`typeof document.querySelector === "function"` 守卫，并有我们自己的 host 测试兜底。
+
+### 9.3 基础半边的三项改动
+
+| 位置 | 改动 | 省了什么 |
+| --- | --- | --- |
+| Host `locateSessionDirectory` | `sessionPersistence.stat(id)`（0.3.0 新增）拿单会话快照 + `locate(header)`；没有 `stat` 的旧 persistence 仍回退 `list()` | 每次移入回收站原本 `list()` 列举并读整个会话库；批量 N 条 = N 次全库列举 → 每次一次单会话 stat |
+| Host `listTrashEntries` | 元数据文件用 `Promise.all` 并发读（排序、逐文件错误隔离、坏/点文件忽略都不变） | 每次移入前都会调一次（查是否已在回收站）→ 批量 N 条时的 N×N 次**串行** `readFile` 变成并发批次 |
+| 客户端 `markSettingsNavIcon` | 每 150ms 的观察者回调先看有没有 `[role="dialog"]`；没有就 return | 流式输出时 body childList 持续突变 → 原实现每 150ms 全文档 `querySelectorAll('[role="dialog"] nav button')`；现在常态只做一次 `querySelector` |
+
+新增的 host 测试覆盖：`stat()` 存在时**不得**再调 `list()`、`stat` 返回 undefined → `unknown`、
+无 `stat` 时回退 `list()`、`listTrashEntries` 并发读后仍按 `deletedAt` 倒序且坏 JSON 只记日志
+不炸整次列举。
+
+### 9.4 仍未做 / 仍已知
+
+- 拖到列表边缘不会自动滚动；批量模式下 16px 状态格可能与「定时任务」时钟标相挤；
+  `role=checkbox` 嵌在行 button 里；切换语言后批量条文案不即时重绘（同 1.0.0）。
+- 上游菜单/图标注入仍依赖 zh/en 本地化文案与 DOM 结构；0.3.0-rc.4 上实测可用，
+  但换语言/换壳仍可能失效（设置里「入口位置=菜单」可绕开）。
+- 未做会动真实会话数据的「移入→复原→删除」端到端点击；基础逻辑由上游 141 条测试覆盖。

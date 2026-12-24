@@ -1,6 +1,6 @@
 {
   "name": "we-plugin3",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "DeepSeek Harness 插件：dsh-session-recycle-bin（会话回收站）。回收站 + 批量清理：勾选、按住拖选、按分组全选。",
   "license": "MIT",

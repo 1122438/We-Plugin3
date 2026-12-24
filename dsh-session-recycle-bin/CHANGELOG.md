@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.3（2026-12-25）
+
+修：热重载后侧栏「工作区」标题旁出现**两个垃圾桶**，右边那个点了没反应。
+
+- 根因：一次模块重载（HMR / 插件重载）可能留下旧模块实例注入的
+  `[data-sd-trash-slot]` 容器——旧实例的 cleanup 没跑到，挂在它上面的 React root 已经死了。
+  上游只为 panel root / dialog root 做了重复清理（`ensureTrashPanelRoot` 等），图标容器没做。
+- 现在 `installSidebarTrashEntry` 的 `sweep()` 在插入新图标之前，先移除所有残留的
+  `[data-sd-trash-slot]` 容器，再插入自己的那个。
+
 ## 1.0.2（2026-12-25）
 
 回收站本体（上游回收站 Host 与 UI）的小型性能整理，无行为变化。宿主 0.3.0-rc.5 上使用正常。

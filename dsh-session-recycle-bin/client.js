@@ -2070,6 +2070,11 @@ window.__ModuleLoader__.load({
 				var cluster = anchor.parentElement;
 				if (cluster === null) return;
 				unmount();
+				// 一次热重载（HMR）可能留下上一个模块实例的容器：旧实例的 cleanup 没跑到，
+				// 它挂的 React root 就死在那里 —— 表现为图标旁边又多一个「点了没反应」的垃圾桶。
+				// 锚点旁只该有一个垃圾桶：先清掉不是我们这次挂上去的残留容器，再插新的。
+				var strays = document.querySelectorAll("[data-sd-trash-slot]");
+				for (var strayIndex = 0; strayIndex < strays.length; strayIndex++) strays[strayIndex].remove();
 				var container = document.createElement("span");
 				container.className = "sd-trash-entry";
 				container.setAttribute("data-sd-trash-slot", "1");

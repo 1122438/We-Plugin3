@@ -1,6 +1,6 @@
 {
   "name": "dsh-session-recycle-bin",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "会话回收站：DSH 的会话软删除 + 回收站 + 批量清理（勾选、按住拖选、按分组全选）。A recycle bin for DeepSeek Harness sessions with batch selection.",
   "type": "module",
   "main": "index.js",

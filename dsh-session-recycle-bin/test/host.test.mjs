@@ -127,6 +127,15 @@ assert.ok(!source.includes("new URL('../package.json'"), '根目录的 index.js 
 		try { entries = await host.listTrashEntries(ctx); } finally { console.error = origError; }
 		assert.ok(logged.some((line) => line.includes('could not read bin metadata')), '坏元数据要被记录而不是让整次列举失败');
 		assert.deepEqual(entries.map((e) => e.id), ['session-new', 'session-old'], '按删除时间倒序；坏元数据与点文件被忽略');
+		// trashSummary(ctx, entries) 复用已读列表，结果与现读一遍一样（GET /trash 不再扫两遍）
+		const origError2 = console.error;
+		let freshSum;
+		console.error = () => {};
+		try { freshSum = await host.trashSummary(ctx); } finally { console.error = origError2; }
+		const reuseSum = await host.trashSummary(ctx, entries);
+		assert.deepEqual(reuseSum, freshSum);
+		assert.equal(reuseSum.count, 2);
+		assert.ok(source.includes('trashSummary(ctx, entries)'), 'GET /trash 要把 entries 传给 trashSummary');
 	}
 	finally {
 		rmSync(home, { recursive: true, force: true });

@@ -1331,12 +1331,14 @@ async function writeSweepState(ctx, patch) {
 }
 
 /** The bin as the state route and the settings page report it. */
-export async function trashSummary(ctx) {
-    const entries = await listTrashEntries(ctx);
+export async function trashSummary(ctx, entries) {
+    // Callers that already listed the bin pass their list in: the bin route
+    // used to list it twice per request (once for entries, once here).
+    const list = Array.isArray(entries) ? entries : await listTrashEntries(ctx);
     const state = await readSweepState(ctx);
     return {
-        count: entries.length,
-        totalBytes: entries.reduce((sum, entry) => sum + (entry.sizeBytes ?? 0), 0),
+        count: list.length,
+        totalBytes: list.reduce((sum, entry) => sum + (entry.sizeBytes ?? 0), 0),
         lastSweepAt: typeof state.lastSweepAt === 'number' ? state.lastSweepAt : null,
         lastSweepRemoved: Number.isInteger(state.lastSweepRemoved) ? state.lastSweepRemoved : 0,
     };
@@ -2125,7 +2127,7 @@ export function apply(ctx, config) {
                                     totalBytes: entries.reduce(
                                         (sum, entry) => sum + (entry.sizeBytes ?? 0), 0),
                                     settings: await readSettings(ctx),
-                                    sweep: await trashSummary(ctx),
+                                    sweep: await trashSummary(ctx, entries),
                                 });
                                 return;
                             }

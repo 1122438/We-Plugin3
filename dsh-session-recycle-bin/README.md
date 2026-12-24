@@ -65,7 +65,7 @@ dsh plugin --profile <profile> add ./We-Plugin3/dsh-session-recycle-bin
 
 **② 压缩包**
 
-去 [Releases](https://github.com/1122438/We-Plugin3/releases) 下载 `dsh-session-recycle-bin-1.0.1.tgz`。
+去 [Releases](https://github.com/1122438/We-Plugin3/releases) 下载 `dsh-session-recycle-bin-1.0.2.tgz`。
 
 **③ 插件市场**
 

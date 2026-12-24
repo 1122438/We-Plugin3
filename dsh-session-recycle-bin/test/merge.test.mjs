@@ -35,6 +35,7 @@ const reactStub = {
 	useRef() { return { current: null }; },
 	useMemo(fn) { return fn(); },
 	useCallback(fn) { return fn; },
+	memo(component, compare) { return component; },
 	Fragment: 'Fragment',
 };
 

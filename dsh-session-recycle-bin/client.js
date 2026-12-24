@@ -769,7 +769,9 @@ window.__ModuleLoader__.load({
 
 	/** Load (or reload) the bin contents and the policy that governs them. */
 	function refreshBin() {
-		binStore.set({ phase: binStore.get().phase === "idle" ? "loading" : binStore.get().phase });
+		// Only a cold load shows the loading line; an in-place refresh keeps the list
+		// on screen. (Setting the same phase again still emitted a snapshot and re-rendered.)
+		if (binStore.get().phase === "idle") binStore.set({ phase: "loading" });
 		return binRequest("/session-purge/trash").then(function (result) {
 			var body = result.body;
 			if (result.status !== 200 || body === null || body.ok !== true) {
@@ -1179,7 +1181,7 @@ window.__ModuleLoader__.load({
 	}
 
 	function refreshSettings() {
-		settingsStore.set({ phase: settingsStore.get().phase === "ready" ? "ready" : "loading" });
+		if (settingsStore.get().phase !== "ready") settingsStore.set({ phase: "loading" });
 		return binRequest("/session-purge/settings").then(function (result) {
 			var body = result.body;
 			// Even a failed read may carry the host's version (the route includes
@@ -2411,6 +2413,24 @@ window.__ModuleLoader__.load({
 		]);
 	}
 
+	/**
+	 * A memoized row. renderBinRow reads only state.busyId and state.rowErrors[id],
+	 * so the rest of the bin state (confirm / notice / visible / another row's
+	 * busyId) no longer rebuilds every visible row on each store change.
+	 */
+	function BinRowView(props) {
+		var rowState = { busyId: props.busy === true ? props.entry.id : null, rowErrors: undefined };
+		if (props.rowError !== undefined) {
+			rowState.rowErrors = {};
+			rowState.rowErrors[props.entry.id] = props.rowError;
+		}
+		return renderBinRow(props.entry, rowState, props.variant);
+	}
+	var BinRow = React.memo(BinRowView, function (prev, next) {
+		return prev.entry === next.entry && prev.variant === next.variant &&
+			prev.busy === next.busy && prev.rowError === next.rowError;
+	});
+
 	function renderBinConfirm(confirm) {
 		var text = confirm.kind === "purge"
 			? tr("bin.confirmPurge", { name: confirm.name })
@@ -2503,7 +2523,15 @@ window.__ModuleLoader__.load({
 			]));
 		} else {
 			children.push(React.createElement("div", { key: "list", className: "sd-bin-list" },
-				visible.map(function (entry) { return renderBinRow(entry, state, variant); })));
+				visible.map(function (entry) {
+					return React.createElement(BinRow, {
+						key: entry.id,
+						entry: entry,
+						variant: variant,
+						busy: state.busyId === entry.id,
+						rowError: state.rowErrors === undefined ? undefined : state.rowErrors[entry.id]
+					});
+				})));
 			if (entries.length > visible.length) {
 				children.push(React.createElement("button", {
 					key: "more", type: "button", className: "sd-bin-more",

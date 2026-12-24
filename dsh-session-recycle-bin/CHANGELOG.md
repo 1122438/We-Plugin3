@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.2（2026-12-25）
+
+回收站本体（上游回收站 Host 与 UI）的小型性能整理，无行为变化。宿主 0.3.0-rc.5 上使用正常。
+
+- Host：`trashSummary(ctx, entries?)` 可复用已读列表 → `GET /session-purge/trash` 不再把同一份列表扫两遍
+  （一次 entries、一次 summary）。
+- 客户端：`refreshBin()` / `refreshSettings()` 重新拉取时 phase 没变就不再 set store（少一次无意义重渲染）。
+- 回收站列表行改为 `React.memo`（只比较 entry / variant / busy / rowError）：confirm、notice、visible、
+  其它行的 busy 变化不再重建全部可见行。
+- 测试：host 增加 trashSummary 复用断言；merge 的假 React 桩加 memo。
+
 ## 1.0.1（2026-12-21）
 
 宿主仍是 DSH 0.3.0-rc.4（app.asar 未变）。这一版把**基础半边**（上游回收站的 Host 与 UI）

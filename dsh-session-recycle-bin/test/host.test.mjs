@@ -22,6 +22,8 @@ assert.equal(host.name, 'session-recycle-bin');
 assert.equal(host.version, manifest.version, 'version 要读本包的 package.json（路径从 lib/ 下挪到根目录后曾漏改）');
 assert.match(manifest.version, /^\d+\.\d+\.\d+$/);
 assert.equal(typeof host.apply, 'function');
+assert.equal(manifest.engines.dsh, '>=0.3.0-rc.4 <0.5.0-0',
+	'0.4.0-rc.1 要放行；0.3.0-rc.4 以下与 0.5.0 起仍拦');
 
 // ── 设置校验（纯函数） ────────────────────────────────────────────────────
 assert.equal(host.validateSettingsPatch({ retentionDays: 30 }).ok, true);
@@ -142,5 +144,18 @@ assert.ok(!source.includes("new URL('../package.json'"), '根目录的 index.js 
 	}
 }
 
-console.log('host.test.mjs: all assertions passed');
+// ── DSH 0.4：Workspace.path 没了，诊断路径改读默认环境的主目录 ─────────────
+assert.equal(
+	host.workspaceLocation(
+		{ environments: { mainDirectory: (id) => (id === 'env-1' ? 'C:\\work' : undefined) } },
+		{ defaultEnvironmentId: 'env-1', path: 'C:\\legacy' },
+	),
+	'C:\\work',
+	'0.4 用 environments.mainDirectory(defaultEnvironmentId)',
+);
+assert.equal(host.workspaceLocation({}, { path: 'C:\\legacy' }), 'C:\\legacy',
+	'旧版回退到 workspace.path');
+assert.ok(source.includes('workspaceLocation(workspaces, workspace)'),
+	'未归组警告要用 0.4/0.3 都能取到目录的辅助函数');
 
+console.log('host.test.mjs: all assertions passed');

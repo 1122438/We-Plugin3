@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.0.4（2026-12-27）
+
+修：DSH 升级到 **0.4.0-rc.1** 后插件整个失效（面板、批量入口都消失）。
+
+- 根因：`engines.dsh` 写死 `^0.3.0-rc.4`，0.4.0-rc.1 不满足 → DSH 以
+  `incompatible-version` 跳过这个 bundle。这是版本声明过期，不是代码被 0.4 打坏。
+- `engines.dsh` 改为 `>=0.3.0-rc.4 <0.5.0-0`（0.3.0-rc.4 起、0.5.0 之前）。
+- 对照 0.4 的升级向导与 0.4.0-rc.1 的包核过所用接口：`sidebar.session.row.leading`
+  槽位还在；`sessions.store` / `detachEntered`、`agents.store` / `detachEntered` /
+  `enter`、`sessionPersistence.stat(id)` / `locate()` / `list()`、
+  `useWorkspaces` 的 `items` / `archivedSessionIds`、`workspaceRegistry` 的
+  `resolveByPath` / `attachSession` / `archiveSession` / `unarchiveSession` 都还在
+  （`sessionKnown` / `readSessionHeader` 虽不在公开方法表里，运行时仍在）。
+- 顺手修一处只影响日志的 0.4 差异：`Workspace.path` 已移除，复原后仍「未归组」的
+  警告改用 `environments.mainDirectory(defaultEnvironmentId)` 取目录
+  （旧版回退到 `workspace.path`）。
+- 实机（0.4.0-rc.1）：bundle 放行并加载；侧栏「添加工作区」旁仍出现「回收站」按钮；
+  「批量选择会话」可进入，勾选框、批量条（共 12 个可勾选）与 Host `/ping` 正常。
+
 ## 1.0.3（2026-12-25）
 
 修：热重载后侧栏「工作区」标题旁出现**两个垃圾桶**，右边那个点了没反应。

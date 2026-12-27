@@ -7,11 +7,11 @@
   或者点**分组名**把某个工作区的可勾选会话整组选上，然后一次移入回收站。
 
 这个包把原来的两个插件合成了一个自包含的插件：`dsh-session-purge` 的回收站
-（来源与署名见文末）＋ `dsh-session-purge-batch` 的批量选择层，并适配 DSH **0.3.0**。
+（来源与署名见文末）＋ `dsh-session-purge-batch` 的批量选择层，并适配 DSH **0.3.0 / 0.4.0**。
 不再依赖 `dsh-session-purge` 的更新，也不会和它并存（见「从旧插件迁移」）。
 
-> 适用 DSH `0.3.0-rc.4`（已核对并实机加载验证）。`engines.dsh` 写的是 `^0.3.0-rc.4`；
-> 低于这个版本的宿主会被 DSH 的版本门拦下。
+> 适用 DSH `0.3.0-rc.4` 起的 0.3 / 0.4 系列（已在 `0.3.0-rc.5` 与 `0.4.0-rc.1` 实机验证）。
+> `engines.dsh` 写的是 `>=0.3.0-rc.4 <0.5.0-0`；更低的宿主与 0.5.0 起会被版本门拦下。
 
 ## 功能一览
 
@@ -65,7 +65,7 @@ dsh plugin --profile <profile> add ./We-Plugin3/dsh-session-recycle-bin
 
 **② 压缩包**
 
-去 [Releases](https://github.com/1122438/We-Plugin3/releases) 下载 `dsh-session-recycle-bin-1.0.3.tgz`。
+去 [Releases](https://github.com/1122438/We-Plugin3/releases) 下载 `dsh-session-recycle-bin-1.0.4.tgz`。
 
 **③ 插件市场**
 

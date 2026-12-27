@@ -1715,6 +1715,24 @@ async function republishWorkspaceProjection(workspace, sessionId) {
 }
 
 /**
+ * The directory a Workspace points at, for diagnostics only.
+ *
+ * DSH 0.4 stores a Workspace's directory in its default environment and no
+ * longer exposes `workspace.path`; earlier versions still have only the path.
+ */
+export function workspaceLocation(workspaces, workspace) {
+    try {
+        const environments = workspaces.environments;
+        if (environments !== undefined && typeof environments.mainDirectory === 'function') {
+            const location = environments.mainDirectory(workspace.defaultEnvironmentId);
+            if (location !== undefined) return location;
+        }
+    }
+    catch {}
+    return workspace.path;
+}
+
+/**
  * Re-account a restored session with its workspace and restore its archive
  * flag.
  *
@@ -1767,7 +1785,7 @@ async function reattachRestoredSession(ctx, entry) {
             }
             else if (indexed && !accounted) {
                 console.warn('[session-purge] restored', entry.id,
-                    'is still unaccounted by workspace', workspace.path,
+                    'is still unaccounted by workspace', workspaceLocation(workspaces, workspace),
                     'after re-attach; it will be shown as Ungrouped');
             }
         }

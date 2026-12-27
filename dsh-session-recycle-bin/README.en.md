@@ -9,7 +9,8 @@ A recycle bin for DeepSeek Harness (DSH) sessions, with batch selection.
 
 This package merges two earlier plugins into one self-contained bundle:
 the recycle bin from `dsh-session-purge` 0.5.11 (MIT, by Verdana Mu) and the batch layer from
-`dsh-session-purge-batch` 0.2.0. It targets DSH **0.3.0-rc.4** (`engines.dsh: ^0.3.0-rc.4`).
+`dsh-session-purge-batch` 0.2.0. It targets DSH **0.3.0 / 0.4.0**
+(`engines.dsh: >=0.3.0-rc.4 <0.5.0-0`), verified on 0.3.0-rc.5 and 0.4.0-rc.1.
 It no longer depends on `dsh-session-purge` updates; do **not** install the old two plugins
 alongside this one.
 
